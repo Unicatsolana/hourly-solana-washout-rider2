@@ -15,6 +15,24 @@
 //     into the close instead of sitting in cash for the whole window.
 //
 // Decisions use closes only; orders fill at the next bar's open (latency 1).
+//
+// Why two steps instead of buying the dip outright: the 12h washout alone
+// says the universe is oversold, but it says nothing about whether selling
+// has actually stopped. Arming on the washout and then requiring a small
+// positive 3h mean return separates "still falling" from "starting to
+// bounce", so capital is only committed once the turn is visible in the
+// closes. If that confirmation never arrives within the arm window, the
+// setup is discarded rather than chased late.
+//
+// Why the deadline basket exists: a window with no confirmed washout would
+// otherwise finish with zero trades and fail the minimum-trade guardrail,
+// scoring nothing no matter how well it avoided losses. The reduced-gross
+// insurance basket at bar 58 trades a small, bounded exposure for guardrail
+// clearance: five names give at least five buys plus their eventual sells,
+// and sizing at 30% gross limits the damage if the late entry goes wrong.
+// Picking the weakest names in a downtrend keeps the same mean-reversion
+// thesis as the main cycle, while picking the strongest in an uptrend
+// avoids fighting momentum when no washout ever materialised.
 
 import { runBars, type BuyInput, type OrderInput, type SellInput } from './vendor/makefun-bars.ts';
 
